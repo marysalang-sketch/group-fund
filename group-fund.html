@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>모임계 관리</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#4a6cf7">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", sans-serif;
+    background: #f5f5f7;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+    margin: 0;
+  }
+  .app {
+    background: #fff;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    padding: 24px;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 16px;
+    text-align: center;
+  }
+  .summary {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .summary .stat {
+    flex: 1;
+    text-align: center;
+    background: #eef1ff;
+    border-radius: 10px;
+    padding: 14px 8px;
+  }
+  .summary .stat.members { background: #eefaf1; }
+  .summary .label {
+    font-size: 12px;
+    color: #666;
+  }
+  .summary .value {
+    font-size: 22px;
+    font-weight: bold;
+    color: #4a6cf7;
+    margin-top: 4px;
+  }
+  .summary .stat.members .value { color: #2a9d5c; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    background: #f0f0f3;
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 8px 4px;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #666;
+  }
+  .tab-btn.active {
+    background: #fff;
+    color: #4a6cf7;
+    font-weight: bold;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  form select,
+  form input {
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  form select { flex: 0 0 90px; }
+  form input[name="memo"] { flex: 1 1 120px; min-width: 100px; }
+  form input[name="amount"] { flex: 1 1 100px; min-width: 90px; }
+  form input[name="name"] { flex: 1 1 160px; }
+  form button {
+    flex: 1 1 100%;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #4a6cf7;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  form button:hover { background: #3a58d8; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px solid #eee;
+  }
+  li:last-child { border-bottom: none; }
+  li .info { flex: 1; }
+  li .memo { font-size: 14px; }
+  li .date { font-size: 12px; color: #999; }
+  li .amount { font-size: 14px; font-weight: bold; }
+  li .amount.in { color: #2a9d5c; }
+  li .amount.out { color: #e74c3c; }
+  li .del {
+    background: none;
+    border: none;
+    color: #ccc;
+    padding: 0 4px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  li .del:hover { color: #e74c3c; }
+  .empty {
+    text-align: center;
+    color: #aaa;
+    font-size: 13px;
+    padding: 20px 0;
+  }
+
+  .due-settings {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .due-settings label {
+    font-size: 13px;
+    color: #666;
+    white-space: nowrap;
+  }
+  .due-settings input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .due-month-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .due-check-row label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .due-check-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+  .due-check-row .amount.pending { color: #ccc; font-weight: normal; }
+
+  .year-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    margin-bottom: 14px;
+  }
+  .year-nav button {
+    border: none;
+    background: #eef1ff;
+    color: #4a6cf7;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .year-nav button:hover { background: #dde3fb; }
+  .year-nav .year-label {
+    flex: 1;
+    text-align: center;
+    font-weight: bold;
+    font-size: 15px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table.yearly {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 620px;
+  }
+  table.yearly th,
+  table.yearly td {
+    padding: 6px 4px;
+    text-align: center;
+    font-size: 12px;
+    border-bottom: 1px solid #eee;
+    white-space: nowrap;
+  }
+  table.yearly th { color: #666; font-weight: normal; }
+  table.yearly td.member-name,
+  table.yearly th:first-child {
+    text-align: left;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  table.yearly td.cell {
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  table.yearly td.cell.paid {
+    background: #e5f7ea;
+    color: #2a9d5c;
+    font-weight: bold;
+  }
+  table.yearly td.cell.unpaid { color: #ccc; }
+  table.yearly td.cell:hover {
+    outline: 2px solid #4a6cf7;
+    outline-offset: -2px;
+  }
+  table.yearly td.row-total { font-weight: bold; color: #4a6cf7; }
+  table.yearly tfoot td {
+    font-weight: bold;
+    border-top: 2px solid #ddd;
+    border-bottom: none;
+  }
+  .yearly-summary {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 13px;
+    color: #666;
+  }
+
+  .split-share {
+    font-size: 12px;
+    color: #4a6cf7;
+  }
+  .clear-btn {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: none;
+    color: #999;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .clear-btn:hover { color: #e74c3c; border-color: #e74c3c; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <h1>💰 모임계 관리</h1>
+
+    <div class="summary">
+      <div class="stat">
+        <div class="label">현재 잔액</div>
+        <div class="value" id="balance">0원</div>
+      </div>
+      <div class="stat members">
+        <div class="label">총 회원수</div>
+        <div class="value" id="memberCount">0명</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="ledger">입출금내역</button>
+      <button class="tab-btn" data-tab="yearly">연간납부현황</button>
+      <button class="tab-btn" data-tab="split">N분의1</button>
+      <button class="tab-btn" data-tab="members">회원관리</button>
+    </div>
+
+    <section id="tab-ledger" class="tab-panel active">
+      <input type="month" id="ledgerMonthInput" class="due-month-input" />
+      <form id="form">
+        <select name="type">
+          <option value="in">입금</option>
+          <option value="out">출금</option>
+        </select>
+        <input type="text" name="memo" placeholder="항목 (예: 회비, 회식)" autocomplete="off" required />
+        <input type="number" name="amount" placeholder="금액" min="1" required />
+        <button type="submit">추가</button>
+      </form>
+      <ul id="list"></ul>
+      <div class="yearly-summary" id="ledgerSummary"></div>
+    </section>
+
+    <section id="tab-yearly" class="tab-panel">
+      <div class="due-settings">
+        <label for="dueAmountInput">회비 금액</label>
+        <input type="number" id="dueAmountInput" min="1" />
+      </div>
+      <input type="month" id="dueMonthInput" class="due-month-input" />
+      <ul id="dueCheckList"></ul>
+
+      <div class="year-nav">
+        <button type="button" id="yearPrev">◀</button>
+        <div class="year-label" id="yearLabel"></div>
+        <button type="button" id="yearNext">▶</button>
+      </div>
+      <div class="table-wrap">
+        <table class="yearly" id="yearlyTable">
+          <thead></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+      <div class="yearly-summary" id="yearlySummary"></div>
+    </section>
+
+    <section id="tab-split" class="tab-panel">
+      <div class="due-settings">
+        <label for="splitCountInput">인원수</label>
+        <input type="number" id="splitCountInput" min="1" value="1" />
+      </div>
+      <form id="splitForm">
+        <input type="text" name="name" placeholder="항목 (예: 저녁식사)" autocomplete="off" required />
+        <input type="number" name="amount" placeholder="금액" min="1" required />
+        <button type="submit">추가</button>
+      </form>
+      <ul id="splitList"></ul>
+      <div class="yearly-summary" id="splitSummary"></div>
+      <button type="button" id="splitClear" class="clear-btn">전체 초기화</button>
+    </section>
+
+    <section id="tab-members" class="tab-panel">
+      <form id="memberForm">
+        <input type="text" name="name" placeholder="회원 이름" autocomplete="off" required />
+        <button type="submit">추가</button>
+      </form>
+      <ul id="memberList"></ul>
+    </section>
+  </div>
+
+<script>
+  const form = document.getElementById('form');
+  const list = document.getElementById('list');
+  const ledgerMonthInput = document.getElementById('ledgerMonthInput');
+  const ledgerSummary = document.getElementById('ledgerSummary');
+  const balanceEl = document.getElementById('balance');
+  const memberCountEl = document.getElementById('memberCount');
+
+  const memberForm = document.getElementById('memberForm');
+  const memberList = document.getElementById('memberList');
+
+  const dueAmountInput = document.getElementById('dueAmountInput');
+  const dueMonthInput = document.getElementById('dueMonthInput');
+  const dueCheckList = document.getElementById('dueCheckList');
+
+  const splitCountInput = document.getElementById('splitCountInput');
+  const splitForm = document.getElementById('splitForm');
+  const splitList = document.getElementById('splitList');
+  const splitSummary = document.getElementById('splitSummary');
+  const splitClear = document.getElementById('splitClear');
+
+  const yearPrev = document.getElementById('yearPrev');
+  const yearNext = document.getElementById('yearNext');
+  const yearLabel = document.getElementById('yearLabel');
+  const yearlyTable = document.getElementById('yearlyTable');
+  const yearlySummary = document.getElementById('yearlySummary');
+  let currentYear = new Date().getFullYear();
+
+  let records = JSON.parse(localStorage.getItem('groupFundRecords') || '[]');
+  let members = JSON.parse(localStorage.getItem('groupFundMembers') || '[]');
+  let dueAmount = Number(localStorage.getItem('groupFundDueAmount')) || 10000;
+  let splitItems = JSON.parse(localStorage.getItem('groupFundSplitItems') || '[]');
+  let splitCount = Number(localStorage.getItem('groupFundSplitCount')) || 1;
+
+  function saveRecords() {
+    localStorage.setItem('groupFundRecords', JSON.stringify(records));
+  }
+  function saveMembers() {
+    localStorage.setItem('groupFundMembers', JSON.stringify(members));
+  }
+  function saveDueAmount() {
+    localStorage.setItem('groupFundDueAmount', String(dueAmount));
+  }
+  function saveSplitItems() {
+    localStorage.setItem('groupFundSplitItems', JSON.stringify(splitItems));
+  }
+  function saveSplitCount() {
+    localStorage.setItem('groupFundSplitCount', String(splitCount));
+  }
+
+  function genId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function formatWon(n) {
+    return n.toLocaleString('ko-KR') + '원';
+  }
+
+  function getRecordMonth(r) {
+    if (r.month) return r.month;
+    if (r.dueKey) return r.dueKey.split(':')[1];
+    const m = r.date.match(/(\d+)\.\s*(\d+)\.\s*(\d+)/);
+    return m ? `${m[1]}-${m[2].padStart(2, '0')}` : '';
+  }
+
+  function calcBalance() {
+    let total = 0;
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      if (r.type === 'in') {
+        total = total + r.amount;
+      } else {
+        total = total - r.amount;
+      }
+    }
+    return total;
+  }
+
+  // ---- 탭 전환 ----
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'yearly') {
+        renderYearly();
+        renderDueChecklist();
+      }
+      if (btn.dataset.tab === 'split') renderSplit();
+    });
+  });
+
+  // ---- 입출금내역 ----
+  function render() {
+    balanceEl.textContent = formatWon(calcBalance());
+    memberCountEl.textContent = members.length + '명';
+
+    const month = ledgerMonthInput.value;
+    const monthRecords = records.filter((r) => getRecordMonth(r) === month);
+
+    list.innerHTML = '';
+    if (monthRecords.length === 0) {
+      list.innerHTML = '<li class="empty">해당 월 내역이 없습니다</li>';
+      ledgerSummary.textContent = `${month} 입금 0원 · 출금 0원`;
+      return;
+    }
+
+    let monthIn = 0;
+    let monthOut = 0;
+    monthRecords.forEach((r) => (r.type === 'in' ? (monthIn += r.amount) : (monthOut += r.amount)));
+    ledgerSummary.textContent = `${month} 입금 ${formatWon(monthIn)} · 출금 ${formatWon(monthOut)}`;
+
+    [...monthRecords].reverse().forEach((r) => {
+      const originalIndex = records.indexOf(r);
+      const li = document.createElement('li');
+
+      const info = document.createElement('div');
+      info.className = 'info';
+      info.innerHTML = `<div class="memo">${r.memo}</div><div class="date">${r.date}</div>`;
+
+      const amount = document.createElement('div');
+      amount.className = 'amount ' + r.type;
+      amount.textContent = (r.type === 'in' ? '+' : '-') + formatWon(r.amount);
+
+      const del = document.createElement('button');
+      del.textContent = '✕';
+      del.className = 'del';
+      del.onclick = () => {
+        records.splice(originalIndex, 1);
+        saveRecords();
+        render();
+      };
+
+      li.appendChild(info);
+      li.appendChild(amount);
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+  }
+
+  ledgerMonthInput.addEventListener('change', render);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const type = data.get('type');
+    const memo = data.get('memo').trim();
+    const amount = Number(data.get('amount'));
+    if (!memo || !amount || amount <= 0) return;
+
+    records.push({
+      id: genId(),
+      type,
+      memo,
+      amount,
+      date: new Date().toLocaleDateString('ko-KR'),
+      month: new Date().toISOString().slice(0, 7),
+    });
+    form.reset();
+    saveRecords();
+    render();
+  });
+
+  // ---- 회원관리 ----
+  function renderMembers() {
+    memberCountEl.textContent = members.length + '명';
+    memberList.innerHTML = '';
+    if (members.length === 0) {
+      memberList.innerHTML = '<li class="empty">등록된 회원이 없습니다</li>';
+      return;
+    }
+    members.forEach((m) => {
+      const li = document.createElement('li');
+
+      const info = document.createElement('div');
+      info.className = 'info';
+      info.innerHTML = `<div class="memo">${m.name}</div>`;
+
+      const del = document.createElement('button');
+      del.textContent = '✕';
+      del.className = 'del';
+      del.onclick = () => {
+        members = members.filter((x) => x.id !== m.id);
+        saveMembers();
+        renderMembers();
+      };
+
+      li.appendChild(info);
+      li.appendChild(del);
+      memberList.appendChild(li);
+    });
+  }
+
+  memberForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(memberForm);
+    const name = data.get('name').trim();
+    if (!name) return;
+
+    members.push({ id: genId(), name });
+    memberForm.reset();
+    saveMembers();
+    renderMembers();
+  });
+
+  // ---- N분의1 ----
+  function renderSplit() {
+    splitList.innerHTML = '';
+
+    if (splitItems.length === 0) {
+      splitList.innerHTML = '<li class="empty">추가된 항목이 없습니다</li>';
+      splitSummary.textContent = `1인당 총액: ${formatWon(0)}`;
+      return;
+    }
+
+    let total = 0;
+    [...splitItems].reverse().forEach((item) => {
+      const originalIndex = splitItems.indexOf(item);
+      const li = document.createElement('li');
+
+      const info = document.createElement('div');
+      info.className = 'info';
+      info.innerHTML = `<div class="memo">${item.name}</div><div class="date split-share">1인당 ${formatWon(Math.round(item.amount / splitCount))}</div>`;
+
+      const amount = document.createElement('div');
+      amount.className = 'amount in';
+      amount.textContent = formatWon(item.amount);
+
+      const del = document.createElement('button');
+      del.textContent = '✕';
+      del.className = 'del';
+      del.onclick = () => {
+        splitItems.splice(originalIndex, 1);
+        saveSplitItems();
+        renderSplit();
+      };
+
+      li.appendChild(info);
+      li.appendChild(amount);
+      li.appendChild(del);
+      splitList.appendChild(li);
+
+      total += item.amount;
+    });
+
+    splitSummary.textContent =
+      `총액 ${formatWon(total)} · 인원수 ${splitCount}명 · 1인당 총액 ${formatWon(Math.round(total / splitCount))}`;
+  }
+
+  splitCountInput.addEventListener('input', () => {
+    const value = Number(splitCountInput.value);
+    if (!value || value <= 0) return;
+    splitCount = value;
+    saveSplitCount();
+    renderSplit();
+  });
+
+  splitForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(splitForm);
+    const name = data.get('name').trim();
+    const amount = Number(data.get('amount'));
+    if (!name || !amount || amount <= 0) return;
+
+    splitItems.push({ id: genId(), name, amount });
+    splitForm.reset();
+    saveSplitItems();
+    renderSplit();
+  });
+
+  splitClear.addEventListener('click', () => {
+    if (splitItems.length === 0) return;
+    if (!confirm('N분의1 계산 내역을 모두 지울까요?')) return;
+    splitItems = [];
+    saveSplitItems();
+    renderSplit();
+  });
+
+  // ---- 연간 납부현황 ----
+  function dueKey(memberId, month) {
+    return memberId + ':' + month;
+  }
+
+  function findDueRecord(memberId, month) {
+    return records.find((r) => r.dueKey === dueKey(memberId, month));
+  }
+
+  function recordDuePayment(member, month, amount) {
+    const existing = findDueRecord(member.id, month);
+    if (existing) {
+      existing.amount = amount;
+      existing.date = new Date().toLocaleDateString('ko-KR');
+    } else {
+      records.push({
+        id: genId(),
+        type: 'in',
+        memo: `회비 - ${member.name} (${month})`,
+        amount,
+        date: new Date().toLocaleDateString('ko-KR'),
+        month,
+        dueKey: dueKey(member.id, month),
+      });
+    }
+    saveRecords();
+    renderYearly();
+    render();
+  }
+
+  function removeDuePayment(member, month) {
+    const existing = findDueRecord(member.id, month);
+    if (!existing) return;
+    records = records.filter((r) => r.id !== existing.id);
+    saveRecords();
+    renderYearly();
+    render();
+  }
+
+  function toggleDue(member, month) {
+    if (findDueRecord(member.id, month)) {
+      removeDuePayment(member, month);
+    } else {
+      recordDuePayment(member, month, dueAmount);
+    }
+    renderDueChecklist();
+  }
+
+  function renderDueChecklist() {
+    const month = dueMonthInput.value;
+    dueCheckList.innerHTML = '';
+
+    if (members.length === 0) {
+      dueCheckList.innerHTML = '<li class="empty">등록된 회원이 없습니다. 회원관리 탭에서 먼저 추가해주세요.</li>';
+      return;
+    }
+
+    members.forEach((m) => {
+      const rec = findDueRecord(m.id, month);
+      const li = document.createElement('li');
+      li.className = 'due-check-row';
+
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = !!rec;
+      checkbox.addEventListener('change', () => toggleDue(m, month));
+
+      const name = document.createElement('span');
+      name.textContent = m.name;
+
+      label.appendChild(checkbox);
+      label.appendChild(name);
+
+      const amountTag = document.createElement('span');
+      amountTag.className = 'amount in' + (rec ? '' : ' pending');
+      amountTag.textContent = formatWon(rec ? rec.amount : dueAmount);
+
+      li.appendChild(label);
+      li.appendChild(amountTag);
+      dueCheckList.appendChild(li);
+    });
+  }
+
+  dueAmountInput.addEventListener('input', () => {
+    const value = Number(dueAmountInput.value);
+    if (!value || value <= 0) return;
+    dueAmount = value;
+    saveDueAmount();
+    renderDueChecklist();
+  });
+
+  dueMonthInput.addEventListener('change', () => {
+    currentYear = Number(dueMonthInput.value.slice(0, 4));
+    renderYearly();
+    renderDueChecklist();
+  });
+
+  function renderYearly() {
+    yearLabel.textContent = currentYear + '년';
+    const thead = yearlyTable.querySelector('thead');
+    const tbody = yearlyTable.querySelector('tbody');
+    const tfoot = yearlyTable.querySelector('tfoot');
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+    tfoot.innerHTML = '';
+
+    if (members.length === 0) {
+      tbody.innerHTML = '<tr><td>등록된 회원이 없습니다. 회원관리 탭에서 먼저 추가해주세요.</td></tr>';
+      yearlySummary.textContent = '';
+      return;
+    }
+
+    const headerRow = document.createElement('tr');
+    headerRow.innerHTML =
+      '<th>회원</th>' +
+      Array.from({ length: 12 }, (_, i) => `<th>${i + 1}월</th>`).join('') +
+      '<th>합계</th>';
+    thead.appendChild(headerRow);
+
+    const monthTotals = new Array(12).fill(0);
+    let grandTotal = 0;
+
+    members.forEach((m) => {
+      const tr = document.createElement('tr');
+      const nameTd = document.createElement('td');
+      nameTd.className = 'member-name';
+      nameTd.textContent = m.name;
+      tr.appendChild(nameTd);
+
+      let rowTotal = 0;
+      for (let month = 1; month <= 12; month++) {
+        const key = `${currentYear}-${String(month).padStart(2, '0')}`;
+        const rec = findDueRecord(m.id, key);
+        const td = document.createElement('td');
+        td.className = 'cell ' + (rec ? 'paid' : 'unpaid');
+        td.textContent = rec ? '✓' : '·';
+        td.title = rec ? `완납 ${formatWon(rec.amount)}` : '미납 (클릭하여 입금 처리)';
+        td.addEventListener('click', () => toggleDue(m, key));
+        tr.appendChild(td);
+
+        if (rec) {
+          monthTotals[month - 1] += rec.amount;
+          rowTotal += rec.amount;
+        }
+      }
+
+      const totalTd = document.createElement('td');
+      totalTd.className = 'row-total';
+      totalTd.textContent = formatWon(rowTotal);
+      tr.appendChild(totalTd);
+
+      grandTotal += rowTotal;
+      tbody.appendChild(tr);
+    });
+
+    const footRow = document.createElement('tr');
+    footRow.innerHTML =
+      '<td class="member-name">합계</td>' +
+      monthTotals.map((t) => `<td>${t ? formatWon(t) : '-'}</td>`).join('') +
+      `<td class="row-total">${formatWon(grandTotal)}</td>`;
+    tfoot.appendChild(footRow);
+
+    yearlySummary.textContent = `${currentYear}년 총 회비 수납액: ${formatWon(grandTotal)}`;
+  }
+
+  yearPrev.addEventListener('click', () => {
+    currentYear--;
+    renderYearly();
+  });
+  yearNext.addEventListener('click', () => {
+    currentYear++;
+    renderYearly();
+  });
+
+  // ---- 초기화 ----
+  ledgerMonthInput.value = new Date().toISOString().slice(0, 7);
+  dueAmountInput.value = dueAmount;
+  dueMonthInput.value = new Date().toISOString().slice(0, 7);
+  splitCountInput.value = splitCount;
+  render();
+  renderMembers();
+  renderYearly();
+  renderDueChecklist();
+  renderSplit();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js');
+    });
+  }
+</script>
+</body>
+</html>
